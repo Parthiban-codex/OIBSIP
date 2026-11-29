@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BMI Tracker</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
@@ -18,41 +18,37 @@
 
 <main class="wrap">
 
-  <form method="post" class="card">
+  <form id="form" class="card">
     <div class="field">
       <label for="name">User name</label>
-      <input id="name" name="name" list="users" value="{{ name }}" placeholder="e.g. Priya" autocomplete="off">
-      <datalist id="users">
-        {% for u in users %}<option value="{{ u }}">{% endfor %}
-      </datalist>
+      <input id="name" list="users" placeholder="e.g. Priya" autocomplete="off">
+      <datalist id="users"></datalist>
     </div>
 
     <div class="row">
       <div class="field">
         <label for="weight">Weight (kg)</label>
-        <input id="weight" name="weight" value="{{ form.get('weight', '') }}" placeholder="68" inputmode="decimal">
+        <input id="weight" placeholder="68" inputmode="decimal">
       </div>
       <div class="field">
         <label for="height">Height (m)</label>
-        <input id="height" name="height" value="{{ form.get('height', '') }}" placeholder="1.72" inputmode="decimal">
+        <input id="height" placeholder="1.72" inputmode="decimal">
       </div>
     </div>
 
     <div class="buttons">
-      <button name="action" value="calculate" class="primary">Calculate</button>
-      <button name="action" value="save" class="outline">Save record</button>
-      <button name="action" value="history" class="ghost">Show history</button>
+      <button type="submit" class="primary">Calculate</button>
+      <button type="button" id="save" class="outline">Save record</button>
+      <button type="button" id="show-history" class="ghost">Show history</button>
     </div>
 
-    {% if error %}<p class="note error">{{ error }}</p>{% endif %}
-    {% if message %}<p class="note ok">{{ message }}</p>{% endif %}
+    <p id="note" class="note" hidden></p>
   </form>
 
-  {% if result %}
-  <section class="card result {{ result.category|lower }}">
+  <section id="result" class="card result" hidden>
     <div class="score">
-      <span class="number">{{ "%.1f"|format(result.bmi) }}</span>
-      <span class="badge">{{ result.category }}</span>
+      <span id="number" class="number"></span>
+      <span id="badge" class="badge"></span>
     </div>
 
     <div class="bar">
@@ -60,7 +56,7 @@
       <span class="zone normal" style="width:26%"></span>
       <span class="zone overweight" style="width:20%"></span>
       <span class="zone obese" style="width:40%"></span>
-      <span class="marker" style="left:{{ result.position }}%"></span>
+      <span id="marker" class="marker"></span>
     </div>
     <div class="ticks">
       <span style="left:0">15</span>
@@ -70,18 +66,14 @@
       <span style="left:100%">40</span>
     </div>
   </section>
-  {% endif %}
 
-  {% if name and action %}
-  <section class="card">
+  <section id="history" class="card" hidden>
     <div class="history-head">
-      <h2>History for {{ name }}</h2>
-      {% if change is not none %}
-        <span class="change">{{ "%+.2f"|format(change) }} BMI since first record</span>
-      {% endif %}
+      <h2 id="history-title"></h2>
+      <span id="change" class="change" hidden></span>
     </div>
 
-    {% if history %}
+    <div id="chart-area">
       <canvas id="trend" height="120"></canvas>
 
       <div class="table-wrap">
@@ -89,73 +81,17 @@
           <thead>
             <tr><th>Date</th><th>Weight</th><th>Height</th><th>BMI</th><th>Category</th></tr>
           </thead>
-          <tbody>
-            {% for date, weight, height, bmi, category in history %}
-            <tr>
-              <td>{{ date }}</td>
-              <td>{{ weight }} kg</td>
-              <td>{{ height }} m</td>
-              <td><strong>{{ "%.2f"|format(bmi) }}</strong></td>
-              <td><span class="pill {{ category|lower }}">{{ category }}</span></td>
-            </tr>
-            {% endfor %}
-          </tbody>
+          <tbody id="rows"></tbody>
         </table>
       </div>
-    {% else %}
-      <p class="empty">No records for {{ name }} yet. Enter weight and height, then press Save record.</p>
-    {% endif %}
+    </div>
+
+    <p id="empty" class="empty" hidden>No records yet. Enter weight and height, then press Save record.</p>
   </section>
-  {% endif %}
 
 </main>
 
-{% if history %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-  // Coloured health bands behind the line
-  const bands = {
-    id: "bands",
-    beforeDraw(chart) {
-      const { ctx, chartArea, scales } = chart;
-      const zones = [[0, 18.5, "#1E88E5"], [18.5, 25, "#2E9E4F"], [25, 30, "#F59E0B"], [30, 100, "#D32F2F"]];
-      zones.forEach(([from, to, color]) => {
-        const top = Math.max(scales.y.getPixelForValue(to), chartArea.top);
-        const bottom = Math.min(scales.y.getPixelForValue(from), chartArea.bottom);
-        if (bottom > top) {
-          ctx.save();
-          ctx.globalAlpha = 0.13;
-          ctx.fillStyle = color;
-          ctx.fillRect(chartArea.left, top, chartArea.right - chartArea.left, bottom - top);
-          ctx.restore();
-        }
-      });
-    }
-  };
-
-  new Chart(document.getElementById("trend"), {
-    type: "line",
-    plugins: [bands],
-    data: {
-      labels: {{ dates|tojson }},
-      datasets: [{
-        data: {{ values|tojson }},
-        borderColor: "#14213D",
-        backgroundColor: "#fff",
-        borderWidth: 3,
-        pointRadius: 6,
-        pointBorderWidth: 3,
-        pointBorderColor: "#14213D",
-        tension: 0.3
-      }]
-    },
-    options: {
-      plugins: { legend: { display: false } },
-      scales: { y: { suggestedMin: 15, suggestedMax: 35, title: { display: true, text: "BMI" } } }
-    }
-  });
-</script>
-{% endif %}
-
+<script src="/static/script.js"></script>
 </body>
 </html>

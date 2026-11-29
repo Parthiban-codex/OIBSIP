@@ -12,6 +12,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -130,9 +131,8 @@ button:focus-visible { outline: 3px solid var(--underweight); outline-offset: 2p
   border: 3px solid #fff;
   border-radius: 5px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  animation: slide 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: left 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@keyframes slide { from { left: 0; } }
 
 .ticks { position: relative; height: 1.4em; margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
 .ticks span { position: absolute; transform: translateX(-50%); }
@@ -172,5 +172,5 @@ tbody tr:hover { background: #F7F9FB; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marker { animation: none; }
+  .marker { transition: none; }
 }
