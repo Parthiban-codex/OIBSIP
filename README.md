@@ -9,7 +9,7 @@
 <li>Contain the base knowledge</li></ul>
 <br>
 <hr>
-<center><h2>BMI Calculator(Task 2)</h2></center>
+<center><h2>BMI Calculator (Task 2)</h2></center>
 <hr>
 <ul>
 <li>Calculate the Body Mass Index of the user</li>
@@ -19,7 +19,7 @@
 </ul>
 <br>
 <hr>
-<center><h2>Basic Weather App(Task 4)</h2></center>
+<center><h2>Basic Weather App (Task 4)</h2></center>
 <hr>
 <ul>
 <li>Fetch the Weather Report and Show the Forecast informatiom</li>
